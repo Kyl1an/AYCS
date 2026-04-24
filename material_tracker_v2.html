@@ -1,0 +1,476 @@
+
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html5-qrcode/2.3.8/html5-qrcode.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap');
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#f5f4f0;--surface:#ffffff;--surface2:#f0ede8;--border:#e0dbd3;
+  --text:#1a1916;--muted:#8a8680;--accent:#1a1916;--green:#1e6b3e;
+  --green-bg:#e8f5ee;--red:#c0392b;--red-bg:#fdecea;
+  --mono:'IBM Plex Mono',monospace;--sans:'Plus Jakarta Sans',sans-serif;
+}
+body{background:var(--bg);color:var(--text);font-family:var(--sans);min-height:100vh;}
+
+/* HEADER */
+.header{background:var(--text);color:#fff;padding:1rem 1.5rem;display:flex;align-items:center;justify-content:space-between;gap:1rem;flex-wrap:wrap;}
+.logo{font-size:1.1rem;font-weight:800;letter-spacing:-0.5px;}
+.logo span{opacity:0.45;font-weight:400;}
+.header-actions{display:flex;gap:0.5rem;}
+.hbtn{background:rgba(255,255,255,0.12);border:1px solid rgba(255,255,255,0.2);color:#fff;font-family:var(--mono);font-size:0.72rem;padding:6px 14px;border-radius:6px;cursor:pointer;transition:background 0.15s;letter-spacing:0.3px;}
+.hbtn:hover{background:rgba(255,255,255,0.22);}
+.hbtn.accent{background:#fff;color:var(--text);font-weight:600;}
+.hbtn.accent:hover{background:#e8e4de;}
+
+/* LAYOUT */
+.layout{display:grid;grid-template-columns:300px 1fr;min-height:calc(100vh - 56px);}
+.sidebar{background:var(--surface);border-right:1px solid var(--border);padding:1.25rem;overflow-y:auto;}
+.content{padding:1.5rem;overflow-y:auto;}
+
+/* SIDEBAR */
+.sb-title{font-family:var(--mono);font-size:0.65rem;text-transform:uppercase;letter-spacing:1.5px;color:var(--muted);margin-bottom:0.75rem;}
+.product-list{display:flex;flex-direction:column;gap:0.4rem;}
+.product-item{
+  display:flex;align-items:center;gap:0.75rem;
+  background:var(--surface);border:1px solid var(--border);border-radius:10px;
+  padding:0.7rem 0.875rem;cursor:pointer;transition:all 0.15s;
+}
+.product-item:hover{border-color:#bbb;background:var(--surface2);}
+.product-item.active{border-color:var(--text);background:var(--text);color:#fff;}
+.product-item.active .pi-id{color:rgba(255,255,255,0.45);}
+.product-item.active .pi-dot-avail{background:#4ade80;}
+.product-item.active .pi-dot-out{background:#f87171;}
+.pi-dot{width:9px;height:9px;border-radius:50%;flex-shrink:0;}
+.pi-dot-avail{background:var(--green);}
+.pi-dot-out{background:var(--red);}
+.pi-info{flex:1;min-width:0;}
+.pi-name{font-size:0.875rem;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.pi-id{font-family:var(--mono);font-size:0.65rem;color:var(--muted);}
+.pi-scans{font-family:var(--mono);font-size:0.7rem;color:var(--muted);flex-shrink:0;}
+.product-item.active .pi-scans{color:rgba(255,255,255,0.5);}
+.empty-sidebar{text-align:center;padding:2rem 1rem;color:var(--muted);font-family:var(--mono);font-size:0.75rem;line-height:1.8;}
+
+/* CONTENT – detail */
+.detail-header{display:flex;align-items:flex-start;justify-content:space-between;gap:1rem;margin-bottom:1.5rem;flex-wrap:wrap;}
+.detail-name{font-size:1.75rem;font-weight:800;line-height:1.1;margin-bottom:0.25rem;}
+.detail-meta{display:flex;align-items:center;gap:0.75rem;flex-wrap:wrap;}
+.detail-id{font-family:var(--mono);font-size:0.75rem;color:var(--muted);}
+.status-badge{display:inline-flex;align-items:center;gap:6px;padding:4px 12px;border-radius:20px;font-size:0.78rem;font-weight:600;}
+.status-avail{background:var(--green-bg);color:var(--green);}
+.status-out{background:var(--red-bg);color:var(--red);}
+.status-dot{width:7px;height:7px;border-radius:50%;background:currentColor;}
+
+.detail-actions{display:flex;gap:0.5rem;flex-wrap:wrap;}
+.btn{border:1px solid var(--border);background:var(--surface);color:var(--text);font-family:var(--mono);font-size:0.75rem;padding:7px 16px;border-radius:8px;cursor:pointer;transition:all 0.15s;font-weight:500;letter-spacing:0.3px;}
+.btn:hover{border-color:#999;background:var(--surface2);}
+.btn.primary{background:var(--text);color:#fff;border-color:var(--text);}
+.btn.primary:hover{opacity:0.85;}
+.btn.green-btn{background:var(--green-bg);color:var(--green);border-color:#b2d9c2;}
+.btn.green-btn:hover{background:#d4eddc;}
+.btn.red-btn{background:var(--red-bg);color:var(--red);border-color:#f0b8b2;}
+.btn.red-btn:hover{background:#fad4d1;}
+
+/* STATS ROW */
+.stats-row{display:grid;grid-template-columns:repeat(3,1fr);gap:0.75rem;margin-bottom:1.5rem;}
+.stat{background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:1rem;}
+.stat-label{font-family:var(--mono);font-size:0.65rem;text-transform:uppercase;letter-spacing:1px;color:var(--muted);margin-bottom:0.35rem;}
+.stat-val{font-size:1.6rem;font-weight:800;}
+
+/* SCAN HISTORY */
+.section-head{font-family:var(--mono);font-size:0.65rem;text-transform:uppercase;letter-spacing:1.5px;color:var(--muted);margin-bottom:0.75rem;}
+.scan-list{display:flex;flex-direction:column;gap:0.4rem;}
+.scan-entry{
+  display:grid;grid-template-columns:auto 1fr auto auto;align-items:center;gap:0.75rem;
+  background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:0.75rem 1rem;
+}
+.se-num{font-family:var(--mono);font-size:0.65rem;color:var(--muted);min-width:20px;}
+.se-who{font-size:0.875rem;font-weight:600;}
+.se-action{font-family:var(--mono);font-size:0.7rem;padding:3px 10px;border-radius:20px;white-space:nowrap;}
+.se-action.out{background:var(--red-bg);color:var(--red);}
+.se-action.in{background:var(--green-bg);color:var(--green);}
+.se-time{font-family:var(--mono);font-size:0.7rem;color:var(--muted);white-space:nowrap;}
+.no-scans{background:var(--surface);border:1px dashed var(--border);border-radius:10px;padding:2rem;text-align:center;color:var(--muted);font-family:var(--mono);font-size:0.8rem;}
+
+/* INSTRUCTORS per product */
+.instructor-tags{display:flex;flex-wrap:wrap;gap:0.4rem;margin-bottom:1.5rem;}
+.itag{background:var(--surface);border:1px solid var(--border);border-radius:6px;padding:4px 12px;font-size:0.78rem;font-weight:500;font-family:var(--mono);}
+.itag span{color:var(--muted);font-size:0.65rem;margin-left:4px;}
+
+/* EMPTY STATE */
+.empty-detail{display:flex;flex-direction:column;align-items:center;justify-content:center;height:60vh;gap:1rem;color:var(--muted);font-family:var(--mono);font-size:0.8rem;text-align:center;}
+.empty-detail .big{font-size:3rem;}
+
+/* MODALS */
+.overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,0.5);z-index:200;align-items:center;justify-content:center;}
+.overlay.open{display:flex;}
+.modal{background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:1.75rem;width:90%;max-width:400px;}
+.modal h3{font-size:1.1rem;font-weight:700;margin-bottom:1.25rem;}
+.form-row{margin-bottom:1rem;}
+.flabel{font-family:var(--mono);font-size:0.65rem;text-transform:uppercase;letter-spacing:1px;color:var(--muted);margin-bottom:0.35rem;display:block;}
+.finput{width:100%;background:var(--surface2);border:1px solid var(--border);color:var(--text);font-family:var(--mono);font-size:0.85rem;padding:0.6rem 0.875rem;border-radius:8px;outline:none;}
+.finput:focus{border-color:var(--text);}
+.modal-actions{display:flex;gap:0.5rem;margin-top:1.25rem;}
+
+/* QR overlay */
+.qr-big{display:none;position:fixed;inset:0;background:rgba(0,0,0,0.85);z-index:300;align-items:center;justify-content:center;flex-direction:column;gap:1rem;cursor:pointer;}
+.qr-big.open{display:flex;}
+.qr-big .qr-box{background:#fff;padding:1.25rem;border-radius:12px;}
+.qr-big .qr-name{color:#fff;font-size:1rem;font-weight:700;}
+.qr-big .qr-sub{color:rgba(255,255,255,0.5);font-family:var(--mono);font-size:0.75rem;}
+
+/* Scanner */
+#reader{border-radius:10px;overflow:hidden;}
+.scan-wrap{display:flex;flex-direction:column;gap:1rem;}
+
+@media(max-width:640px){
+  .layout{grid-template-columns:1fr;}
+  .sidebar{border-right:none;border-bottom:1px solid var(--border);max-height:220px;}
+  .stats-row{grid-template-columns:1fr 1fr;}
+}
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div class="logo">Material<span>Tracker</span></div>
+  <div class="header-actions">
+    <button class="hbtn" onclick="openScanModal()">⬛ Scannen</button>
+    <button class="hbtn" onclick="openInstModal()">Instrukteure</button>
+    <button class="hbtn accent" onclick="openAddModal()">+ Produkt</button>
+  </div>
+</div>
+
+<div class="layout">
+  <!-- SIDEBAR: product list -->
+  <aside class="sidebar">
+    <div class="sb-title">Alle Produkte</div>
+    <div class="product-list" id="product-list"></div>
+  </aside>
+
+  <!-- CONTENT: detail view -->
+  <main class="content" id="detail-view">
+    <div class="empty-detail">
+      <div class="big">📦</div>
+      <div>Produkt auswählen oder<br>ein neues hinzufügen</div>
+      <button class="btn primary" onclick="openAddModal()">+ Produkt hinzufügen</button>
+    </div>
+  </main>
+</div>
+
+<!-- ADD PRODUCT -->
+<div class="overlay" id="add-overlay">
+  <div class="modal">
+    <h3>Neues Produkt</h3>
+    <div class="form-row"><label class="flabel">Name</label><input class="finput" id="p-name" placeholder="z.B. Sicherheitsgurt"></div>
+    <div class="form-row"><label class="flabel">Kategorie</label><input class="finput" id="p-cat" placeholder="z.B. Schutzausrüstung"></div>
+    <div class="modal-actions">
+      <button class="btn primary" onclick="addProduct()">Speichern</button>
+      <button class="btn" onclick="closeOverlay('add-overlay')">Abbrechen</button>
+    </div>
+  </div>
+</div>
+
+<!-- INSTRUCTORS -->
+<div class="overlay" id="inst-overlay">
+  <div class="modal">
+    <h3>Instrukteure</h3>
+    <div style="display:flex;gap:0.5rem;margin-bottom:1rem;">
+      <input class="finput" id="new-inst" placeholder="Name..." style="flex:1;">
+      <button class="btn primary" onclick="addInst()">+</button>
+    </div>
+    <div id="inst-list" style="display:flex;flex-direction:column;gap:0.4rem;max-height:200px;overflow-y:auto;"></div>
+    <div class="modal-actions"><button class="btn" onclick="closeOverlay('inst-overlay')">Schließen</button></div>
+  </div>
+</div>
+
+<!-- SCAN MODAL -->
+<div class="overlay" id="scan-overlay">
+  <div class="modal" style="max-width:440px;">
+    <h3>QR-Code scannen</h3>
+    <div class="scan-wrap">
+      <div class="form-row">
+        <label class="flabel">Instrukteur</label>
+        <select class="finput" id="scan-inst" style="margin-top:0.35rem;"></select>
+      </div>
+      <button class="btn primary" id="start-btn" onclick="startCam()">Kamera starten</button>
+      <button class="btn" id="stop-btn" onclick="stopCam()" style="display:none;">Kamera stoppen</button>
+      <div id="reader" style="display:none;"></div>
+      <div style="display:flex;gap:0.5rem;align-items:center;">
+        <input class="finput" id="manual-code" placeholder="Oder ID manuell eingeben..." style="flex:1;">
+        <button class="btn primary" onclick="handleScan(document.getElementById('manual-code').value.trim())">OK</button>
+      </div>
+      <div id="scan-feedback" style="display:none;background:var(--surface2);border:1px solid var(--border);border-radius:10px;padding:1rem;">
+        <div class="flabel" style="margin-bottom:0.35rem;">Gefunden</div>
+        <div id="sf-name" style="font-weight:700;font-size:1rem;"></div>
+        <div id="sf-id" style="font-family:var(--mono);font-size:0.7rem;color:var(--muted);margin-bottom:0.75rem;"></div>
+        <div style="display:flex;gap:0.5rem;">
+          <button class="btn red-btn" id="sf-out" onclick="doLog('out')">Ausgabe</button>
+          <button class="btn green-btn" id="sf-in" onclick="doLog('in')">Rückgabe</button>
+          <button class="btn" onclick="resetScan()" style="margin-left:auto;">✕</button>
+        </div>
+      </div>
+    </div>
+    <div class="modal-actions" style="margin-top:1rem;">
+      <button class="btn" onclick="closeOverlay('scan-overlay');stopCam();">Schließen</button>
+    </div>
+  </div>
+</div>
+
+<!-- QR BIG -->
+<div class="qr-big" id="qr-big" onclick="this.classList.remove('open')">
+  <div class="qr-box"><div id="qr-render"></div></div>
+  <div class="qr-name" id="qr-name-lbl"></div>
+  <div class="qr-sub" id="qr-id-lbl"></div>
+  <div style="color:rgba(255,255,255,0.35);font-family:var(--mono);font-size:0.7rem;">Klicken zum Schließen</div>
+</div>
+
+<script>
+// ── DATA ──
+let products = JSON.parse(localStorage.getItem('mt2_products') || '[]');
+let instructors = JSON.parse(localStorage.getItem('mt2_instructors') || '["Müller","Schmidt","Weber"]');
+let logs = JSON.parse(localStorage.getItem('mt2_logs') || '[]');
+let selectedId = null;
+let scannedProductId = null;
+let camInstance = null;
+
+function save(){
+  localStorage.setItem('mt2_products', JSON.stringify(products));
+  localStorage.setItem('mt2_instructors', JSON.stringify(instructors));
+  localStorage.setItem('mt2_logs', JSON.stringify(logs));
+}
+
+function genId(){ return 'P-' + Math.random().toString(36).substr(2,6).toUpperCase(); }
+
+function fmt(iso){
+  const d = new Date(iso);
+  return d.toLocaleDateString('de-DE') + ' ' + d.toLocaleTimeString('de-DE',{hour:'2-digit',minute:'2-digit'});
+}
+
+// ── SIDEBAR ──
+function renderSidebar(){
+  const el = document.getElementById('product-list');
+  if(!products.length){
+    el.innerHTML = '<div class="empty-sidebar">Noch keine Produkte.<br>Füge dein erstes hinzu.</div>';
+    return;
+  }
+  el.innerHTML = products.map(p => {
+    const scans = logs.filter(l => l.pid === p.id).length;
+    return `<div class="product-item${selectedId===p.id?' active':''}" onclick="selectProduct('${p.id}')">
+      <div class="pi-dot ${p.out?'pi-dot-out':'pi-dot-avail'}"></div>
+      <div class="pi-info">
+        <div class="pi-name">${p.name}</div>
+        <div class="pi-id">${p.id}</div>
+      </div>
+      <div class="pi-scans">${scans}×</div>
+    </div>`;
+  }).join('');
+}
+
+// ── DETAIL ──
+function selectProduct(id){
+  selectedId = id;
+  renderSidebar();
+  renderDetail();
+}
+
+function renderDetail(){
+  const p = products.find(x => x.id === selectedId);
+  if(!p){ document.getElementById('detail-view').innerHTML = '<div class="empty-detail"><div class="big">📦</div><div>Produkt auswählen</div></div>'; return; }
+
+  const pLogs = logs.filter(l => l.pid === p.id);
+  const totalScans = pLogs.length;
+  const outCount = pLogs.filter(l => l.action==='out').length;
+  const lastScan = pLogs[0];
+
+  // who scanned and how often
+  const instCounts = {};
+  pLogs.forEach(l => { instCounts[l.instructor] = (instCounts[l.instructor]||0)+1; });
+  const instEntries = Object.entries(instCounts).sort((a,b)=>b[1]-a[1]);
+
+  document.getElementById('detail-view').innerHTML = `
+    <div class="detail-header">
+      <div>
+        <div class="detail-name">${p.name}</div>
+        <div class="detail-meta">
+          <div class="detail-id">${p.id} · ${p.cat||'Allgemein'}</div>
+          <div class="status-badge ${p.out?'status-out':'status-avail'}">
+            <div class="status-dot"></div>
+            ${p.out?'Ausgegeben':'Verfügbar'}
+          </div>
+        </div>
+      </div>
+      <div class="detail-actions">
+        <button class="btn" onclick="showQR('${p.id}')">QR-Code</button>
+        <button class="btn ${p.out?'green-btn':'red-btn'}" onclick="quickToggle('${p.id}')">${p.out?'Als zurück markieren':'Als ausgegeben markieren'}</button>
+        <button class="btn" onclick="deleteProduct('${p.id}')" style="color:#c0392b;">Löschen</button>
+      </div>
+    </div>
+
+    <div class="stats-row">
+      <div class="stat">
+        <div class="stat-label">Gesamtscans</div>
+        <div class="stat-val">${totalScans}</div>
+      </div>
+      <div class="stat">
+        <div class="stat-label">Ausgaben</div>
+        <div class="stat-val" style="color:var(--red)">${outCount}</div>
+      </div>
+      <div class="stat">
+        <div class="stat-label">Letzter Scan</div>
+        <div class="stat-val" style="font-size:0.9rem;font-weight:600;">${lastScan ? fmt(lastScan.time).split(' ')[0] : '—'}</div>
+      </div>
+    </div>
+
+    ${instEntries.length ? `
+    <div class="section-head" style="margin-bottom:0.5rem;">Instrukteure</div>
+    <div class="instructor-tags">
+      ${instEntries.map(([name,cnt])=>`<div class="itag">${name}<span>${cnt}×</span></div>`).join('')}
+    </div>` : ''}
+
+    <div class="section-head">Scan-Historie (${totalScans})</div>
+    ${!pLogs.length
+      ? '<div class="no-scans">Noch keine Scans für dieses Produkt.</div>'
+      : `<div class="scan-list">${pLogs.map((l,i)=>`
+        <div class="scan-entry">
+          <div class="se-num">${totalScans-i}</div>
+          <div class="se-who">${l.instructor}</div>
+          <div class="se-action ${l.action}">${l.action==='out'?'Ausgabe':'Rückgabe'}</div>
+          <div class="se-time">${fmt(l.time)}</div>
+        </div>`).join('')}</div>`
+    }
+  `;
+}
+
+function quickToggle(id){
+  const p = products.find(x=>x.id===id);
+  if(!p) return;
+  const instructor = prompt('Instrukteur Name:','');
+  if(!instructor) return;
+  p.out = !p.out;
+  logs.unshift({pid:p.id,instructor,action:p.out?'out':'in',time:new Date().toISOString()});
+  save(); renderSidebar(); renderDetail();
+}
+
+function deleteProduct(id){
+  if(!confirm('Produkt wirklich löschen?')) return;
+  products = products.filter(p=>p.id!==id);
+  logs = logs.filter(l=>l.pid!==id);
+  selectedId = null;
+  save(); renderSidebar(); renderDetail();
+}
+
+// ── ADD PRODUCT ──
+function openAddModal(){ document.getElementById('add-overlay').classList.add('open'); }
+function addProduct(){
+  const name = document.getElementById('p-name').value.trim();
+  const cat = document.getElementById('p-cat').value.trim();
+  if(!name) return;
+  const p = {id:genId(),name,cat:cat||'Allgemein',out:false};
+  products.push(p);
+  save();
+  document.getElementById('p-name').value='';
+  document.getElementById('p-cat').value='';
+  closeOverlay('add-overlay');
+  selectedId = p.id;
+  renderSidebar(); renderDetail();
+}
+
+// ── INSTRUCTORS ──
+function openInstModal(){ renderInstList(); document.getElementById('inst-overlay').classList.add('open'); }
+function renderInstList(){
+  document.getElementById('inst-list').innerHTML = instructors.map((inst,i)=>`
+    <div style="display:flex;align-items:center;justify-content:space-between;background:var(--surface2);border:1px solid var(--border);border-radius:8px;padding:0.5rem 0.75rem;">
+      <span style="font-family:var(--mono);font-size:0.85rem;">${inst}</span>
+      <button onclick="removeInst(${i})" style="background:none;border:none;color:var(--red);cursor:pointer;font-size:0.8rem;">✕</button>
+    </div>`).join('');
+}
+function addInst(){
+  const n = document.getElementById('new-inst').value.trim();
+  if(!n||instructors.includes(n)) return;
+  instructors.push(n); save();
+  document.getElementById('new-inst').value='';
+  renderInstList();
+}
+function removeInst(i){ instructors.splice(i,1); save(); renderInstList(); }
+
+// ── SCAN ──
+function openScanModal(){
+  const sel = document.getElementById('scan-inst');
+  sel.innerHTML = '<option value="">— Instrukteur wählen —</option>'+instructors.map(i=>`<option>${i}</option>`).join('');
+  document.getElementById('scan-overlay').classList.add('open');
+  resetScan();
+}
+
+function startCam(){
+  document.getElementById('reader').style.display='block';
+  document.getElementById('start-btn').style.display='none';
+  document.getElementById('stop-btn').style.display='';
+  camInstance = new Html5Qrcode('reader');
+  camInstance.start({facingMode:'environment'},{fps:10,qrbox:220},
+    txt=>{ stopCam(); handleScan(txt.trim()); },
+    ()=>{}
+  ).catch(e=>{ alert('Kamera: '+e); stopCam(); });
+}
+function stopCam(){
+  if(camInstance){ camInstance.stop().catch(()=>{}); camInstance=null; }
+  document.getElementById('reader').style.display='none';
+  document.getElementById('start-btn').style.display='';
+  document.getElementById('stop-btn').style.display='none';
+}
+
+function handleScan(id){
+  const p = products.find(x=>x.id===id);
+  const fb = document.getElementById('scan-feedback');
+  if(!p){ alert('Produkt nicht gefunden: '+id); return; }
+  scannedProductId = id;
+  document.getElementById('sf-name').textContent = p.name;
+  document.getElementById('sf-id').textContent = p.id+' · '+(p.out?'Aktuell ausgegeben':'Verfügbar');
+  document.getElementById('sf-out').style.opacity = p.out?'0.4':'1';
+  document.getElementById('sf-in').style.opacity = !p.out?'0.4':'1';
+  fb.style.display='block';
+}
+
+function doLog(action){
+  const instructor = document.getElementById('scan-inst').value;
+  if(!instructor){ alert('Bitte Instrukteur wählen!'); return; }
+  const p = products.find(x=>x.id===scannedProductId);
+  if(!p) return;
+  p.out = action==='out';
+  logs.unshift({pid:p.id,instructor,action,time:new Date().toISOString()});
+  save();
+  resetScan();
+  closeOverlay('scan-overlay'); stopCam();
+  selectedId = p.id;
+  renderSidebar(); renderDetail();
+}
+
+function resetScan(){
+  scannedProductId=null;
+  document.getElementById('scan-feedback').style.display='none';
+  document.getElementById('manual-code').value='';
+}
+
+// ── QR ──
+function showQR(id){
+  const p = products.find(x=>x.id===id);
+  if(!p) return;
+  document.getElementById('qr-name-lbl').textContent=p.name;
+  document.getElementById('qr-id-lbl').textContent=p.id;
+  const wrap = document.getElementById('qr-render');
+  wrap.innerHTML='';
+  new QRCode(wrap,{text:p.id,width:200,height:200,colorDark:'#1a1916',colorLight:'#ffffff'});
+  document.getElementById('qr-big').classList.add('open');
+}
+
+function closeOverlay(id){ document.getElementById(id).classList.remove('open'); }
+
+// ── INIT ──
+renderSidebar();
+</script>
+</body>
+</html>
